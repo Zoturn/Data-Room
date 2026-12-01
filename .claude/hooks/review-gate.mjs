@@ -90,6 +90,59 @@ function newFilesBlock(top, list) {
   return parts.join("\n");
 }
 
+/**
+ * Refuse a commit carrying files the project's own formatter would rewrite.
+ *
+ * Mechanical and unambiguous, so there is no override: one command fixes it, and a formatting
+ * disagreement is not a judgement anyone needs to record a reason about.
+ */
+function formatCheck(cs) {
+  const files = cs.files.filter((f) => existsSync(join(cs.top, f)));
+  if (!files.length) return;
+
+  const bin = join(
+    cs.top,
+    "node_modules",
+    ".bin",
+    process.platform === "win32" ? "prettier.cmd" : "prettier",
+  );
+  // A clone with no dependencies installed must still be committable.
+  if (!existsSync(bin)) return;
+
+  const r = spawnSync(bin, ["--check", "--ignore-unknown", ...files], {
+    cwd: cs.top,
+    encoding: "utf8",
+    shell: process.platform === "win32",
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  if (r.status === 0 || r.status === null) return;
+
+  const unformatted = `${r.stdout || ""}\n${r.stderr || ""}`
+    // Prettier colours its output, and the escape codes sit between the marker and the path.
+    .replace(/\u001b\[[0-9;]*m/g, "")
+    .split("\n")
+    .filter((l) => l.trim().startsWith("[warn]") && !/Code style issues/i.test(l))
+    .map((l) => l.replace(/^\s*\[warn\]\s*/, "").trim())
+    .filter(Boolean);
+
+  // Prettier failed for some other reason — a parse error, a bad config. Never block on our own
+  // trouble; the reviewer and the pipeline will still have their say.
+  if (!unformatted.length) return;
+
+  console.error(
+    [
+      "my-kit review gate: these staged files are not formatted. The commit is blocked.",
+      "",
+      ...unformatted.map((f) => `  - ${f}`),
+      "",
+      "Run `pnpm format`, stage the result and commit again.",
+      "This is checked at the commit because the format hook only sees Write and Edit — a file",
+      "written by a subagent or by a script in Bash never reaches it.",
+    ].join("\n"),
+  );
+  process.exit(2);
+}
+
 function agentInstructions(dirs) {
   for (const d of dirs) {
     const f = join(d, ".claude", "agents", "code-reviewer.md");
@@ -109,8 +162,19 @@ function run(input) {
   if (!info) process.exit(0);
 
   const cs = changeSet(info.dir, info.all || info.adds ? "all" : "cached");
-  if (!cs || !cs.files.length || cs.files.every((f) => DOC.test(f.replace(/\\/g, "/"))))
-    process.exit(0);
+  if (!cs) process.exit(0);
+
+  // Formatting is checked here, at the commit, rather than when a file is written. The format
+  // hook listens for Write and Edit, so a file produced by a subagent or by a script running in
+  // Bash never reaches it — and the pipeline is where that finally surfaces, several commits
+  // downstream, as a red build nobody can reproduce locally. A commit sees every file whatever
+  // wrote it.
+  //
+  // Deliberately before the documentation-only exit below: Prettier formats Markdown too, and a
+  // README is exactly the kind of file edited by a script.
+  formatCheck(cs);
+
+  if (!cs.files.length || cs.files.every((f) => DOC.test(f.replace(/\\/g, "/")))) process.exit(0);
 
   const myDir = join(cs.gitDir, "my-kit");
   const override = readJson(join(myDir, "review-override.json"));

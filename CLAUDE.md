@@ -86,7 +86,7 @@ Repeated actions are hooks in [.claude/settings.json](.claude/settings.json), ne
 | [post-commit-tests.sh](.claude/hooks/post-commit-tests.sh) | after `git commit`       | runs Jest for the workspaces the commit touched                                      |
 | [docs-sync.sh](.claude/hooks/docs-sync.sh)                 | after `openspec archive` | revalidates specs, checks every rule path resolves, flags stale README sections      |
 | [docs-check.mjs](.claude/hooks/docs-check.mjs)             | before `git commit`      | holds a commit that changes code until the documentation it affects has been checked |
-| [review-gate.mjs](.claude/hooks/review-gate.mjs)           | before `git commit`      | reviews the staged change and blocks the commit on what it finds                     |
+| [review-gate.mjs](.claude/hooks/review-gate.mjs)           | before `git commit`      | checks the staged files are formatted, then reviews them and blocks on what it finds |
 | [no-attribution.mjs](.claude/hooks/no-attribution.mjs)     | before a commit or `gh`  | refuses commit messages, pull request text and comments carrying Claude attribution  |
 | [log-edit.mjs](.claude/hooks/log-edit.mjs)                 | after a write            | logs which files a session edited — metadata only — to `~/.my-kit/logs`              |
 
