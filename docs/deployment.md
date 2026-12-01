@@ -4,11 +4,11 @@ Follow this in order. Each step says what to click, what to copy, and how to kno
 
 Three services, all on free tiers:
 
-| Service           | Hosts                     | Why                                                                        |
-| ----------------- | ------------------------- | -------------------------------------------------------------------------- |
-| Supabase          | Postgres and file storage | One provider for both, with signed upload URLs built in                    |
-| Railway           | `apps/api`                | The NestJS server needs a long-running process, which Vercel does not give |
-| Vercel            | `apps/web`                | Next.js deploys there with no configuration                                |
+| Service  | Hosts                     | Why                                                                        |
+| -------- | ------------------------- | -------------------------------------------------------------------------- |
+| Supabase | Postgres and file storage | One provider for both, with signed upload URLs built in                    |
+| Render   | `apps/api`                | The NestJS server needs a long-running process, which Vercel does not give |
+| Vercel   | `apps/web`                | Next.js deploys there with no configuration                                |
 
 You will end up with two public URLs to put in the README.
 
@@ -112,76 +112,63 @@ cause is elsewhere — an expired signed URL, or a wrong content type — not a 
 
 ## 3. Deploy the API
 
-Railway and Render both work. Railway is quicker; Render's free tier sleeps and gives a reviewer a cold first request. Either is fine — pick one and note it in the README.
+The API runs on Render's free tier. The build and start commands, the region and every
+non-secret variable are committed in `render.yaml` at the repository root, so this step is
+mostly confirming what the blueprint already says rather than filling in a form.
 
-### Railway
+### Create the service
 
-1. <https://railway.app> → **New Project → Deploy from GitHub repo** → pick `Data-Room`.
-2. **Settings → Root Directory**: leave at the repository root. This is a pnpm workspace, so
-   the build must run from the top, and `railpack.json` in the repo root already describes
-   the whole build.
-3. **Build and start commands** — set both in **Settings → Build** and
-   **Settings → Deploy**:
-
-   ```
-   Build:  pnpm install --frozen-lockfile && pnpm --filter @data-room/shared build && pnpm --filter @data-room/api prisma:generate && pnpm --filter @data-room/api build
-   Start:  pnpm --filter @data-room/api prisma:deploy && pnpm --filter @data-room/api start
-   ```
-
-   The start command runs migrations before booting, which keeps the schema and the deployed
-   code in step. A baseline migration is committed at `apps/api/prisma/migrations/0_init`
-   precisely so this works from the first deploy: `prisma migrate deploy` **fails** when the
-   migrations directory is empty, and because the commands are chained with `&&`, that
-   failure takes the server down with it — the service reports active and every request
-   returns 502.
-
-   Setting them here overrides Railpack's inference, which is what you want: auto-detection
-   sees a workspace with two applications and cannot know that this service builds only the
-   API. Running migrations in the start command keeps the schema and the deployed code in
-   step.
-
-   Note this deploys **the API only**. The web app goes to Vercel in step 4 — one service
-   cannot start both.
-
-   > A committed `railpack.json` is the more reviewable alternative and was tried here first.
-   > It is easy to get wrong in a way that produces a misleading error: a Railpack step
-   > declares the filesystem it operates on, so overriding the `install` step also replaces
-   > the part that copies `package.json` into the layer, and the build fails with
-   > `[ERR_PNPM_NO_PKG_MANIFEST] No package.json found in /app` — which reads as a missing
-   > file rather than a step that was never handed one. If you do reintroduce the file,
-   > override only the `commands` of steps you need to change and leave `install` alone.
-
-4. **Deploy from the `main` branch.** Railway defaults to it. Make sure the code has actually
-   been merged there: a branch-per-task-group workflow leaves `main` holding nothing but the
-   specification, and Railpack then reports the same "could not determine how to build"
-   error because there is genuinely no application in the tree it was given.
-
-5. **Variables** — add every one of these. The API refuses to boot if any is missing, which
-   is deliberate: a half-configured deploy should fail loudly, not serve confusing errors.
+1. <https://dashboard.render.com> → **New → Blueprint** → connect the `Data-Room` repository.
+2. Render reads `render.yaml` and proposes one web service, `data-room-api`. Accept it.
+3. It then prompts for every variable marked `sync: false` — the secrets and the two values
+   that are not known until the web app exists. Fill in what you have:
 
    | Variable              | Value                                       |
    | --------------------- | ------------------------------------------- |
-   | `NODE_ENV`            | `production`                                |
    | `DATABASE_URL`        | pooled string from step 1                   |
    | `DIRECT_URL`          | direct or session-pooler string from step 1 |
+   | `JWT_ACCESS_SECRET`   | 32+ random characters, generated below      |
    | `SUPABASE_URL`        | from step 2                                 |
    | `SUPABASE_SECRET_KEY` | from step 2                                 |
-   | `SUPABASE_BUCKET`     | `data-room-files`                           |
    | `WEB_APP_URL`         | _fill in after step 4_                      |
    | `CORS_ORIGINS`        | _fill in after step 4_                      |
-   | `COOKIE_SECURE`       | `true`                                      |
-   | `COOKIE_SAMESITE`     | `none`                                      |
 
-   Leave `PORT` unset — Railway injects it, and the env schema defaults it otherwise.
+   Generate the signing secret locally and paste it straight in — it is yours, not issued by
+   any provider, and it must differ from the one in your local `.env`:
 
-   The three storage variables are safe to set now and are simply ignored: the env schema
-   drops keys it does not declare, and nothing reads them until `add-file-management` lands.
-   Only `DATABASE_URL` and `DIRECT_URL` are required for the API to boot today.
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+   ```
 
-   `COOKIE_SECURE=true` and `COOKIE_SAMESITE=none` are what make the session work across two
-   different sites. They require HTTPS on both, which both platforms give you.
+   `NODE_ENV`, `COOKIE_SECURE`, `COOKIE_SAMESITE` and `SUPABASE_STORAGE_BUCKET` are already in
+   the blueprint and need no input.
 
-6. **Settings → Networking → Generate Domain**. Copy the URL — this is your API URL.
+   The API refuses to boot if a required variable is missing. That is deliberate: a
+   half-configured deploy should fail loudly rather than serve confusing errors.
+
+4. **Deploy from `main`.** A branch-per-task-group workflow can leave `main` holding only the
+   specification, and the build then fails because there is genuinely no application in the
+   tree it was given. Confirm the code is merged before deploying.
+
+5. The service URL appears at the top of the dashboard page. Copy it — this is your API URL.
+
+### What the free tier costs you
+
+|                 |                                                                      |
+| --------------- | -------------------------------------------------------------------- |
+| Instance hours  | 750 per month per workspace — about one service running continuously |
+| Idle behaviour  | **Spins down after 15 minutes without inbound traffic**              |
+| Cold start      | Roughly a minute, per Render's docs                                  |
+| Persistent disk | Not available, and not needed — bytes live in Supabase Storage       |
+
+The spin-down is the one thing worth planning around. A reviewer opening the link after a
+quiet week waits through a cold start on a blank screen, which reads as broken rather than
+asleep. The frontend's session query already renders a real error state rather than a
+spinner, and the README names the symptom so nobody debugging it starts from zero.
+
+Keeping the service warm with a scheduled ping works, but a full month of uptime is about 730
+of the 750 free hours, so there is no headroom for a second free service in the same
+workspace.
 
 ### Verify
 
@@ -189,7 +176,11 @@ Railway and Render both work. Railway is quicker; Render's free tier sleeps and 
 curl https://YOUR-API-URL/api/health
 ```
 
-Expect `{"status":"ok","database":"up"}`. If you get `"database":"down"`, the connection string is wrong — the service is up, which is the point of that endpoint.
+Expect `{"status":"ok","database":"up"}`. If you get `"database":"down"`, the connection
+string is wrong — the service itself is up, which is exactly what that endpoint is for.
+
+If the first request after a quiet period times out, wait and repeat: that is the cold start,
+not a failure.
 
 ---
 
@@ -238,12 +229,13 @@ Put both in the README's **Hosted URLs** table, and tick tasks 7.2–7.6 in `ope
 
 ## When something breaks
 
-| Symptom                                          | Cause                                                                                                                       |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| API exits at boot, logs a variable name          | That variable is missing. It is meant to fail this way.                                                                     |
-| `/health` says `"database":"down"`               | `DATABASE_URL` is wrong, or the Supabase project is paused. Free projects pause when idle — open the dashboard to wake it.  |
-| Migrations hang or fail on an advisory lock      | `DIRECT_URL` is pointing at port 6543. Migrations need 5432.                                                                |
-| Browser shows a CORS error                       | `CORS_ORIGINS` does not exactly match the Vercel origin. No trailing slash, and the scheme must match.                      |
-| Login succeeds, next request is anonymous        | The cookie was dropped. Check `COOKIE_SECURE=true` and `COOKIE_SAMESITE=none` in production, and that both sides are HTTPS. |
-| Upload fails with an opaque network error        | Bucket CORS is not configured for the web origin.                                                                           |
-| Everything works locally, nothing works deployed | Almost always `NEXT_PUBLIC_API_URL` missing its `/api` suffix.                                                              |
+| Symptom                                              | Cause                                                                                                                       |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| API exits at boot, logs a variable name              | That variable is missing. It is meant to fail this way.                                                                     |
+| `/health` says `"database":"down"`                   | `DATABASE_URL` is wrong, or the Supabase project is paused. Free projects pause when idle — open the dashboard to wake it.  |
+| Migrations hang or fail on an advisory lock          | `DIRECT_URL` is pointing at port 6543. Migrations need 5432.                                                                |
+| Browser shows a CORS error                           | `CORS_ORIGINS` does not exactly match the Vercel origin. No trailing slash, and the scheme must match.                      |
+| Login succeeds, next request is anonymous            | The cookie was dropped. Check `COOKIE_SECURE=true` and `COOKIE_SAMESITE=none` in production, and that both sides are HTTPS. |
+| Upload fails with an opaque network error            | Bucket CORS is not configured for the web origin.                                                                           |
+| Everything works locally, nothing works deployed     | Almost always `NEXT_PUBLIC_API_URL` missing its `/api` suffix.                                                              |
+| First request after a quiet period hangs, then works | The free instance spun down after 15 minutes idle and is cold-starting. Not a fault; wait and retry.                        |

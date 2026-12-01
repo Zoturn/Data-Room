@@ -1,0 +1,62 @@
+# Render Blueprint for the API. The web app is deployed to Vercel and is not described here —
+# one service cannot start both halves of this workspace.
+#
+# The configuration lives in the repository rather than in a dashboard on purpose: a build that
+# exists only in a web form cannot be reviewed, diffed, or restored after someone edits it.
+services:
+  - type: web
+    name: data-room-api
+    runtime: node
+    plan: free
+    # Same continent as the Supabase project, so the query round trip stays short.
+    region: frankfurt
+    branch: main
+    # Render polls this after a deploy. It answers 503 when the database is unreachable, so a
+    # service that boots against a dead database is reported as failed rather than healthy.
+    healthCheckPath: /api/health
+    # Built from the workspace root: this is a pnpm workspace and the API imports
+    # @data-room/shared, so building only apps/api would compile against a package that is
+    # not there yet. Prisma Client is generated before the Nest build because the API's types
+    # come from it.
+    buildCommand: >-
+      corepack enable &&
+      pnpm install --frozen-lockfile &&
+      pnpm --filter @data-room/shared build &&
+      pnpm --filter @data-room/api prisma:generate &&
+      pnpm --filter @data-room/api build
+    # Migrations run before the server boots, which keeps the schema and the deployed code in
+    # step. The commands are chained with && deliberately: a failed migration must take the
+    # boot down with it rather than leave a server answering against a schema it does not
+    # expect. A baseline migration is committed at apps/api/prisma/migrations/0_init because
+    # `prisma migrate deploy` fails outright when the migrations directory is empty.
+    startCommand: >-
+      pnpm --filter @data-room/api prisma:deploy &&
+      pnpm --filter @data-room/api start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # The frontend and the API are different sites, so the session cookie needs SameSite=None,
+      # and None is only honoured alongside Secure. The env schema refuses to boot in production
+      # without both, which is what catches a deploy that copied local values.
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAMESITE
+        value: none
+      - key: SUPABASE_STORAGE_BUCKET
+        value: data-room-files
+      # Secrets, and the two values that are only known once the web app is deployed.
+      # `sync: false` means Render asks for them at blueprint time and never stores them here.
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: WEB_APP_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
