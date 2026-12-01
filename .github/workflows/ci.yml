@@ -76,6 +76,15 @@ jobs:
       COOKIE_SECURE: "false"
       COOKIE_SAMESITE: lax
       NEXT_PUBLIC_API_URL: http://localhost:3001/api
+      # Required by the env schema, which refuses to boot without them. Not secrets: this one
+      # signs tokens that live and die inside a throwaway runner.
+      JWT_ACCESS_SECRET: ci-signing-secret-at-least-thirty-two-characters
+      # Never read, because the API starts with NODE_ENV=test below and binds the in-memory
+      # storage implementation. They exist only to satisfy validation, which is deliberately
+      # unconditional — a required variable that is optional in one environment is a variable
+      # nobody notices is missing until production.
+      SUPABASE_URL: https://ci.invalid
+      SUPABASE_SECRET_KEY: ci-storage-is-in-memory
 
     steps:
       - uses: actions/checkout@v4
@@ -99,6 +108,11 @@ jobs:
       - run: pnpm build
 
       - name: Start the API
+        # Only this process: `next start` warns on a non-standard NODE_ENV, and the web app has
+        # no opinion about storage. Under `test` the API binds the in-memory storage service, so
+        # the suite needs no bucket and cannot leave objects behind in a real one.
+        env:
+          NODE_ENV: test
         run: pnpm --filter @data-room/api start &
 
       - name: Start the web app
