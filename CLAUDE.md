@@ -64,6 +64,11 @@ Every convention lives in a rule file and loads automatically for the paths it c
 | [typescript.md](.claude/rules/typescript.md)               | strictness, no `any`, shared inferred types                      |
 | [env-and-secrets.md](.claude/rules/env-and-secrets.md)     | configuration, `.env.example`, what must never ship to a browser |
 | [git-workflow.md](.claude/rules/git-workflow.md)           | branches, commits, pull requests, migrations                     |
+| [workflow.md](.claude/rules/workflow.md)                   | reuse before writing, scope discipline, verify before reporting  |
+| [spec-gate.md](.claude/rules/spec-gate.md)                 | when a task needs a spec before any code is written              |
+| [brainstorming.md](.claude/rules/brainstorming.md)         | designing a feature before specifying it, and where designs live |
+| [no-attribution.md](.claude/rules/no-attribution.md)       | commit messages and pull requests are the developer's own        |
+| [model-advice.md](.claude/rules/model-advice.md)           | saying when another model fits the work better                   |
 
 **Backend — [apps/api/.claude/rules/](apps/api/.claude/rules/)** · indexed in [apps/api/CLAUDE.md](apps/api/CLAUDE.md)
 
@@ -73,13 +78,17 @@ Every convention lives in a rule file and loads automatically for the paths it c
 
 Repeated actions are hooks in [.claude/settings.json](.claude/settings.json), never instructions in a rule. They run whether or not anyone remembers them, and no-op in a clone with no dependencies installed.
 
-| Hook                                                       | Fires                    | Does                                                                            |
-| ---------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------- |
-| [spec-guard.sh](.claude/hooks/spec-guard.sh)               | before a write           | refuses hand edits to `openspec/specs/**`, which `openspec archive` generates   |
-| [format.sh](.claude/hooks/format.sh)                       | after a write            | Prettier, using the nearest workspace's own config                              |
-| [test-companion.sh](.claude/hooks/test-companion.sh)       | after a source write     | reports a missing or stale companion spec so tests follow the change            |
-| [post-commit-tests.sh](.claude/hooks/post-commit-tests.sh) | after `git commit`       | runs Jest for the workspaces the commit touched                                 |
-| [docs-sync.sh](.claude/hooks/docs-sync.sh)                 | after `openspec archive` | revalidates specs, checks every rule path resolves, flags stale README sections |
+| Hook                                                       | Fires                    | Does                                                                                 |
+| ---------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------ |
+| [spec-guard.sh](.claude/hooks/spec-guard.sh)               | before a write           | refuses hand edits to `openspec/specs/**`, which `openspec archive` generates        |
+| [format.sh](.claude/hooks/format.sh)                       | after a write            | Prettier, using the nearest workspace's own config                                   |
+| [test-companion.sh](.claude/hooks/test-companion.sh)       | after a source write     | reports a missing or stale companion spec so tests follow the change                 |
+| [post-commit-tests.sh](.claude/hooks/post-commit-tests.sh) | after `git commit`       | runs Jest for the workspaces the commit touched                                      |
+| [docs-sync.sh](.claude/hooks/docs-sync.sh)                 | after `openspec archive` | revalidates specs, checks every rule path resolves, flags stale README sections      |
+| [docs-check.mjs](.claude/hooks/docs-check.mjs)             | before `git commit`      | holds a commit that changes code until the documentation it affects has been checked |
+| [review-gate.mjs](.claude/hooks/review-gate.mjs)           | before `git commit`      | reviews the staged change and blocks the commit on what it finds                     |
+| [no-attribution.mjs](.claude/hooks/no-attribution.mjs)     | before a commit or `gh`  | refuses commit messages, pull request text and comments carrying Claude attribution  |
+| [log-edit.mjs](.claude/hooks/log-edit.mjs)                 | after a write            | logs which files a session edited — metadata only — to `~/.my-kit/logs`              |
 
 ## Testing
 
@@ -88,3 +97,17 @@ Jest and Cypress only. Jest for logic and services, Cypress for HTTP, components
 ## Documentation
 
 A `CLAUDE.md` carries orientation and a rule index. Conventions, examples and detail go in a rule. If something here starts explaining _how_ to do something, it belongs in a rule instead.
+
+<!-- my-kit:start -->
+
+@.claude/rules/api-contract.md
+@.claude/rules/brainstorming.md
+@.claude/rules/env-and-secrets.md
+@.claude/rules/git-workflow.md
+@.claude/rules/model-advice.md
+@.claude/rules/no-attribution.md
+@.claude/rules/openspec-workflow.md
+@.claude/rules/spec-gate.md
+@.claude/rules/typescript.md
+@.claude/rules/workflow.md
+<!-- my-kit:end -->
