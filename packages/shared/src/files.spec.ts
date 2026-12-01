@@ -77,8 +77,10 @@ describe("uploadIntentSchema", () => {
 describe("contentUrlSchema", () => {
   it("refuses a relative URL, which the viewer could not load", () => {
     expect(
-      contentUrlSchema.safeParse({ url: "/object/report.pdf", expiresAt: "2026-08-26T12:00:00.000Z" })
-        .success,
+      contentUrlSchema.safeParse({
+        url: "/object/report.pdf",
+        expiresAt: "2026-08-26T12:00:00.000Z",
+      }).success,
     ).toBe(false);
   });
 });

@@ -111,9 +111,7 @@ describe("submitFailureFrom", () => {
     );
 
     expect(failure.fields).toEqual({});
-    expect(failure.formError).toBe(
-      "Email or password is incorrect.",
-    );
+    expect(failure.formError).toBe("Email or password is incorrect.");
   });
 
   it("shows a taken address on the email input, where the user can change it", () => {

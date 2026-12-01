@@ -9,11 +9,7 @@ import {
 import { PendingGrantBinder } from "../sharing/shares.service";
 import { PasswordService } from "./password.service";
 import { TokenService, type IssuedSession } from "./token.service";
-import {
-  UserRepository,
-  type NewPasswordUser,
-  type UserRecord,
-} from "./user.repository";
+import { UserRepository, type NewPasswordUser, type UserRecord } from "./user.repository";
 
 /**
  * Covers auth-and-guards.md rules 3 (one normalised email everywhere), 4 (the uniform 401)

@@ -1,15 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  FileText,
-  Folder,
-  FolderInput,
-  MoreVertical,
-  Pencil,
-  Share2,
-  Trash2,
-} from "lucide-react";
+import { FileText, Folder, FolderInput, MoreVertical, Pencil, Share2, Trash2 } from "lucide-react";
 import type { NodeSummary } from "@data-room/shared";
 import { Button } from "@/components/ui/button";
 import {

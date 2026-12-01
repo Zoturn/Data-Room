@@ -1,6 +1,11 @@
 import { z } from "zod";
 
-import { breadcrumbSchema, nodeIdSchema, nodeSummarySchema, NODE_NAME_MAX_LENGTH } from "./nodes.js";
+import {
+  breadcrumbSchema,
+  nodeIdSchema,
+  nodeSummarySchema,
+  NODE_NAME_MAX_LENGTH,
+} from "./nodes.js";
 
 /**
  * The only type this product stores. Widening it is meant to be a matter of turning these

@@ -119,7 +119,9 @@ describe("DataRoomRepository.provision", () => {
     prisma.dataRoom.create.mockRejectedValue(new Error("connection reset"));
     const repository = await buildRepository(prisma);
 
-    await expect(repository.provision(OWNER_ID, "My Data Room")).rejects.toThrow("connection reset");
+    await expect(repository.provision(OWNER_ID, "My Data Room")).rejects.toThrow(
+      "connection reset",
+    );
   });
 });
 

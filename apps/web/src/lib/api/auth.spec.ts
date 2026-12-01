@@ -76,4 +76,3 @@ describe("signOut", () => {
     await expect(signOut()).rejects.toBeInstanceOf(ApiError);
   });
 });
-

@@ -5,6 +5,14 @@ build
 coverage
 pnpm-lock.yaml
 
+# Claude Code tooling — hooks, skills and agents. Editor setup rather than product, and
+# formatted by whoever maintains the kit, not by this repository's rules. ESLint ignores it
+# for the same reason.
+.claude
+
+# CI points CYPRESS_CACHE_FOLDER here, which puts a downloaded Electron app in the workspace.
+.cache
+
 # OpenSpec artifacts are parsed by the CLI — heading depth and bullet form are
 # load-bearing, so Prettier does not touch them.
 openspec

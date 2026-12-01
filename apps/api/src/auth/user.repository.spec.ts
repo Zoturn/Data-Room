@@ -100,7 +100,6 @@ describe("UserRepository", () => {
       });
     });
 
-
     it("returns null for an address nobody registered", async () => {
       await expect(users.findByEmail("nobody@acme.com")).resolves.toBeNull();
     });

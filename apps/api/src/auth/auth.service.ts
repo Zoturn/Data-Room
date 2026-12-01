@@ -7,10 +7,7 @@ import {
   type RegisterInput,
   type SessionUser,
 } from "@data-room/shared";
-import {
-  InvalidCredentialsError,
-  UnauthenticatedError,
-} from "./auth.errors";
+import { InvalidCredentialsError, UnauthenticatedError } from "./auth.errors";
 import { PendingGrantBinder } from "../sharing/shares.service";
 import { PasswordService } from "./password.service";
 import { TokenService, type IssuedSession } from "./token.service";

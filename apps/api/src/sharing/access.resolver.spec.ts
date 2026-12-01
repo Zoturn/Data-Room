@@ -34,7 +34,6 @@ const child: OwnedNode = {
   ownerId: OWNER_ID,
 };
 
-
 type StoreStub = {
   queries: ShareResolutionQuery[];
   candidates: ShareCandidate[];
