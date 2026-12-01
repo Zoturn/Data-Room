@@ -135,7 +135,7 @@ jobs:
         run: pnpm --filter @data-room/api e2e
 
       - name: Component tests
-        run: pnpm --filter @data-room/web cypress run --component
+        run: pnpm --filter @data-room/web component
 
       - name: Web end-to-end
         run: pnpm --filter @data-room/web e2e

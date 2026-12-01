@@ -26,7 +26,8 @@ pnpm --filter @data-room/web dev
 pnpm --filter @data-room/web build
 pnpm --filter @data-room/web test          # Jest
 pnpm --filter @data-room/web e2e           # Cypress
-pnpm --filter @data-room/web cypress open  # component and e2e, interactive
+pnpm --filter @data-room/web component    # Cypress component tests
+pnpm --filter @data-room/web exec cypress open  # component and e2e, interactive
 ```
 
 Needs `NEXT_PUBLIC_API_URL` pointing at the API. Nothing secret may be `NEXT_PUBLIC_`.
