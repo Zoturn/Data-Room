@@ -8,11 +8,11 @@ Built for the GS1 full-stack take-home task.
 
 ## Hosted URLs
 
-|              | URL                                                           |
-| ------------ | ------------------------------------------------------------- |
-| Frontend     | <https://data-room-web-sigma.vercel.app>                      |
-| Backend      | <https://data-room-production-1752.up.railway.app>            |
-| Health check | <https://data-room-production-1752.up.railway.app/api/health> |
+|              | URL                                                  |
+| ------------ | ---------------------------------------------------- |
+| Frontend     | <https://data-room-web-sigma.vercel.app>             |
+| Backend      | <https://data-room-api-6owz.onrender.com>            |
+| Health check | <https://data-room-api-6owz.onrender.com/api/health> |
 
 ### What to try first
 
@@ -30,6 +30,11 @@ Built for the GS1 full-stack take-home task.
    reload: it is gone on the next request.
 
 Only PDFs are accepted, up to 50 MB.
+
+> Both halves run on free tiers that sleep. The API spins down after fifteen minutes idle and
+> takes up to a minute to wake; the database pauses after about a week and takes two minutes to
+> restore. If the first request after a quiet spell hangs, that is what is happening — wait and
+> try again rather than concluding it is broken.
 
 ## What it does
 
