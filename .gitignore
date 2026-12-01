@@ -16,6 +16,8 @@ out/
 
 # Test output
 coverage/
+# CI puts the Cypress binary here (CYPRESS_CACHE_FOLDER) so it can be cached between jobs.
+.cache/
 # A pattern containing a slash is anchored to this file's directory, so these need the
 # leading ** to match apps/*/cypress/.
 **/cypress/videos/

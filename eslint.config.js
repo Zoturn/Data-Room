@@ -18,6 +18,11 @@ export default tseslint.config(
       // apps entirely, so the browser and TypeScript config here reports every `process`
       // and `require` in them as undefined. They ship with the editor setup, not the product.
       ".claude/**",
+      // CI points CYPRESS_CACHE_FOLDER inside the workspace so the binary can be cached
+      // between jobs, which puts a downloaded Electron app where ESLint can find it. Nothing
+      // under here is ours, and locally it does not exist at all — which is why lint passed on
+      // a developer's machine and failed in the pipeline.
+      "**/.cache/**",
     ],
   },
 
