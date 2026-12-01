@@ -2,18 +2,8 @@
 
 ## Purpose
 TBD - created by archiving change add-authentication. Update Purpose after archive.
+
 ## Requirements
-### Requirement: User identity
-The system SHALL identify each person by a unique email address, normalised to lower case and trimmed before storage and comparison. A user MAY hold a password credential, a linked Google account, or both, and MUST retain the same identity across both sign-in methods.
-
-#### Scenario: Email uniqueness ignores case
-- **WHEN** an account exists for `Owner@Acme.com` and someone registers `owner@acme.com`
-- **THEN** registration is refused because the address is already in use
-
-#### Scenario: Google sign-in links to the existing account
-- **WHEN** a user registered with email and password later signs in with Google using the same verified email address
-- **THEN** the Google account is linked to the existing user
-- **AND** no second account is created
 
 ### Requirement: Registration with email and password
 The system SHALL let a visitor register with an email address and a password of at least 8 characters. Passwords MUST be hashed with Argon2id and MUST NOT be logged or returned in any response. Registration SHALL sign the new user in.
@@ -29,37 +19,6 @@ The system SHALL let a visitor register with an email address and a password of 
 #### Scenario: Stored password is unreadable
 - **WHEN** an account is created
 - **THEN** the stored value is an Argon2id hash and the plaintext password appears in no log, response or database column
-
-### Requirement: Login with email and password
-The system SHALL authenticate a registered user by email and password and SHALL return one indistinguishable failure for an unknown email and for a wrong password.
-
-#### Scenario: Successful login
-- **WHEN** a registered user submits their correct credentials
-- **THEN** session cookies are set and the response describes the authenticated user
-
-#### Scenario: Failures do not enumerate accounts
-- **WHEN** login is attempted with an unregistered email
-- **AND** login is attempted with a registered email and a wrong password
-- **THEN** both responses are 401 with `code: "INVALID_CREDENTIALS"` and the same message
-
-#### Scenario: Google-only account attempts password login
-- **WHEN** a user who registered through Google attempts a password login
-- **THEN** the response is the same 401 `INVALID_CREDENTIALS` and the client offers Google sign-in
-
-### Requirement: Google OAuth sign-in
-The system SHALL support Google OAuth 2.0 sign-in, accepting only verified email addresses, and SHALL return the user to the frontend after the callback. The OAuth state parameter MUST be validated to prevent cross-site request forgery.
-
-#### Scenario: First Google sign-in creates an account
-- **WHEN** a person signs in with a Google account whose verified email is unknown to the system
-- **THEN** an account is created with that email and Google's display name, and the session is established
-
-#### Scenario: Unverified Google email is refused
-- **WHEN** the Google profile reports an unverified email address
-- **THEN** sign-in is refused and no account is created
-
-#### Scenario: Tampered state is refused
-- **WHEN** the callback arrives with a missing or mismatched state parameter
-- **THEN** the request is rejected and no session is established
 
 ### Requirement: Session tokens in cookies
 The system SHALL issue a short-lived access token and a longer-lived refresh token, both carried in cookies marked `httpOnly` in every environment, with the refresh cookie scoped to the refresh endpoint path. The `Secure` and `SameSite` attributes SHALL come from configuration: `Secure` with `SameSite=None` in production, where the frontend and API are cross-site, and non-`Secure` with `SameSite=Lax` for local development over plain HTTP. Tokens MUST NOT be exposed to client-side JavaScript or placed in `localStorage`.
@@ -139,3 +98,36 @@ The frontend SHALL redirect an unauthenticated visitor away from application rou
 - **WHEN** a signed-in user opens the sign-in route
 - **THEN** they are redirected into the application
 
+### Requirement: Account identity
+
+The system SHALL identify each person by a unique email address, normalised to lower case and trimmed before storage and comparison. An address SHALL belong to exactly one account, and that account SHALL hold exactly one credential path: a password.
+
+#### Scenario: Email uniqueness ignores case
+
+- **WHEN** an account exists for `Owner@Acme.com` and someone registers `owner@acme.com`
+- **THEN** registration is refused because the address is already in use
+
+#### Scenario: Surrounding whitespace is not a new identity
+
+- **WHEN** someone registers `  owner@acme.com  ` against an existing account for `owner@acme.com`
+- **THEN** registration is refused, because the address is trimmed before it is compared
+
+### Requirement: Password sign-in
+
+The system SHALL authenticate a registered user by email and password and SHALL return one indistinguishable failure for an unknown email and for a wrong password.
+
+#### Scenario: Successful sign-in
+
+- **WHEN** a registered user submits their correct credentials
+- **THEN** session cookies are set and the response describes the authenticated user
+
+#### Scenario: Failures do not enumerate accounts
+
+- **WHEN** sign-in is attempted with an unregistered email
+- **AND** sign-in is attempted with a registered email and a wrong password
+- **THEN** both responses are 401 with `code: "INVALID_CREDENTIALS"` and the same message
+
+#### Scenario: An unknown address still pays for a verification
+
+- **WHEN** sign-in is attempted with an address that has no account
+- **THEN** the password is verified against a decoy digest before the failure is returned, so the response time does not reveal whether the account exists

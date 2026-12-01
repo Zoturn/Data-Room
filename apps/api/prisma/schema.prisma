@@ -2,7 +2,6 @@
 //   add-authentication         User, RefreshToken
 //   add-data-room-tree         DataRoom, Node
 //   add-sharing                Share, ShareGrant
-//   add-search-and-versioning  FileVersion
 //
 // Conventions are in apps/api/.claude/rules/prisma-data-model.md — UUID ids,
 // snake_case tables via @@map, and index for the queries that actually exist.
